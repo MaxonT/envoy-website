@@ -1,0 +1,25 @@
+name: Build website
+on:
+  push:
+    branches: ["tmp/ci-*"]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Build site
+        run: |
+          export UID
+          mkdir -p ~/.cache/bazel ~/.cache/bazelisk
+          docker compose run build
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          BAZEL_BUILD_OPTIONS: --config=nodocs
+      - name: Check generated training page
+        run: |
+          test -f _site/training.html
+          if grep -Fq "academy.solo.io/learn/courses/7/get-started-with-envoy-proxy" _site/training.html; then echo "Retired course link remains"; exit 1; fi
+          grep -Fq "Envoy Fundamentals" _site/training.html
